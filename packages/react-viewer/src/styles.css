@@ -12,11 +12,13 @@
 .pdf-theme-light {
   background-color: #f3f4f6;
   color: #374151;
+  color-scheme: light;
 }
 
 .pdf-theme-dark {
   background-color: #1e293c;
   color: #94a3b8;
+  color-scheme: dark;
 }
 
 .pdf-header {
@@ -86,6 +88,8 @@
   cursor: not-allowed;
 }
 
+.pdf-icon-directional:dir(rtl) { transform: scaleX(-1); }
+
 .pdf-theme-light .pdf-btn:hover { background-color: rgba(0, 0, 0, 0.05); }
 .pdf-theme-dark .pdf-btn:hover { background-color: rgba(255, 255, 255, 0.1); }
 .pdf-btn-active { background-color: rgba(0, 0, 0, 0.1) !important; }
@@ -96,7 +100,7 @@
 }
 
 .pdf-search-form {
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
   animation: fadeIn 0.2s ease-out;
 }
 
@@ -126,7 +130,7 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
 }
 
 .pdf-pagination.pdf-pagination-search-active {
@@ -176,16 +180,16 @@
 }
 
 .pdf-zoom-btn {
-  padding-right: 1.5rem;
+  padding-inline-end: 1.5rem;
   font-size: 0.875rem;
   font-weight: 500;
   min-width: 5.625rem;
-  text-align: left;
+  text-align: start;
 }
 
 .pdf-zoom-icon {
   position: absolute;
-  right: 0.5rem;
+  inset-inline-end: 0.5rem;
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
@@ -206,19 +210,20 @@
   animation: fadeIn 0.15s ease-out;
 }
 
-.pdf-theme-light .pdf-zoom-dropdown {
+/* Menus are portaled to <body>, so the theme class is on the menu element itself */
+.pdf-zoom-dropdown.pdf-theme-light {
   background-color: #ffffff;
   border-color: #e5e7eb;
 }
 
-.pdf-theme-dark .pdf-zoom-dropdown {
+.pdf-zoom-dropdown.pdf-theme-dark {
   background-color: #243242;
   border-color: #3b485a;
 }
 
 .pdf-zoom-option {
   width: 100%;
-  text-align: left;
+  text-align: start;
   padding: 0.375rem 1rem;
   font-size: 0.875rem;
   background: transparent;
@@ -258,7 +263,7 @@
 .pdf-more-menu {
   position: absolute;
   top: 100%;
-  right: 0;
+  inset-inline-end: 0;
   margin-top: 0.25rem;
   padding: 0.25rem 0;
   border-radius: 0.375rem;
@@ -269,8 +274,8 @@
   animation: fadeIn 0.15s ease-out;
 }
 
-.pdf-theme-light .pdf-more-menu { background-color: #ffffff; border-color: #e5e7eb; }
-.pdf-theme-dark .pdf-more-menu { background-color: #243242; border-color: #3b485a; }
+.pdf-more-menu.pdf-theme-light { background-color: #ffffff; border-color: #e5e7eb; }
+.pdf-more-menu.pdf-theme-dark { background-color: #243242; border-color: #3b485a; }
 
 .pdf-more-menu-item {
   width: 100%;
@@ -456,22 +461,23 @@
 .pdf-side-panel {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: -24rem;
   bottom: 0;
   z-index: 70;
   width: 20rem;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
   padding: 1.5rem;
   overflow-y: auto;
-  transform: translateX(100%);
-  transition: transform 0.3s ease-in-out;
+  visibility: hidden;
+  transition: inset-inline-end 0.3s ease-in-out, visibility 0.3s;
 }
 
-.pdf-theme-light .pdf-side-panel { background-color: #ffffff; color: #1f2937; border-left: 1px solid #e5e7eb; }
-.pdf-theme-dark .pdf-side-panel { background-color: #243242; color: #ffffff; border-left: 1px solid #3b485a; }
+.pdf-theme-light .pdf-side-panel { background-color: #ffffff; color: #1f2937; border-inline-start: 1px solid #e5e7eb; }
+.pdf-theme-dark .pdf-side-panel { background-color: #243242; color: #ffffff; border-inline-start: 1px solid #3b485a; }
 
 .pdf-side-panel-open {
-  transform: translateX(0);
+  inset-inline-end: 0;
+  visibility: visible;
 }
 
 .pdf-side-panel-header {
@@ -536,10 +542,10 @@
 
 .pdf-thumbnails-sidebar {
   width: 180px;
-  margin-left: -180px;
+  margin-inline-start: -180px;
   overflow-y: auto;
   overflow-x: hidden;
-  border-right: 1px solid transparent;
+  border-inline-end: 1px solid transparent;
   padding: 1rem 0;
   display: flex;
   flex-direction: column;
@@ -547,23 +553,23 @@
   gap: 1rem;
   z-index: 5;
   flex-shrink: 0;
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s;
+  transition: margin-inline-start 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s;
   visibility: hidden;
 }
 
 .pdf-thumbnails-sidebar-open {
-  margin-left: 0;
+  margin-inline-start: 0;
   visibility: visible;
 }
 
 .pdf-theme-light .pdf-thumbnails-sidebar {
   background-color: #f9fafb;
-  border-right-color: #e5e7eb;
+  border-inline-end-color: #e5e7eb;
 }
 
 .pdf-theme-dark .pdf-thumbnails-sidebar {
   background-color: #1e293c;
-  border-right-color: #3b485a;
+  border-inline-end-color: #3b485a;
 }
 
 .pdf-thumbnail-container {

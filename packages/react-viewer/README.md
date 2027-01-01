@@ -25,7 +25,7 @@ npm install @pdf-file-tools/react-viewer pdfjs-dist
 
 ```tsx
 import React from 'react';
-import { PdfViewer } from '@pdf-tools/react-viewer';
+import { PdfViewer } from '@pdf-file-tools/react-viewer';
 
 const App = () => {
   return (
@@ -49,7 +49,58 @@ export default App;
 | `title` | `string` | **Required** | The title of the document (used in download and metadata). |
 | `workerUrl` | `string` | `https://cdnjs...` | Custom URL for the PDF.js worker. Highly recommended for production. |
 | `dictionary` | `Partial<PdfViewerDictionary>` | `{}` | Override translation strings (e.g. `{ search: "Buscar" }`). |
-| `isRtl` | `boolean` | `false` | Enable Right-to-Left (RTL) mode. |
+| `isRtl` | `boolean` | inherited | Force Right-to-Left (`true`) or Left-to-Right (`false`) layout. When omitted, the viewer follows the direction of the host page. |
+| `defaultMode` | `'light' \| 'dark'` | `'dark'` | Color mode the viewer starts in. Users can still switch it from the menu; changing the prop re-applies it. |
+
+### Default mode and RTL
+
+```tsx
+<PdfViewer url="doc.pdf" title="Doc" defaultMode="light" isRtl />
+```
+
+To keep the viewer in sync with your app's own theme, pass it through: `defaultMode={appTheme}`.
+
+### Translations
+
+Pass any of these keys in `dictionary`. Keys you leave out keep their English text.
+
+```tsx
+<PdfViewer
+  url="doc.pdf"
+  title="Doc"
+  isRtl
+  dictionary={{ download: 'تنزيل', print: 'طباعة', fullscreen: 'ملء الشاشة' }}
+/>
+```
+
+| Key | Default text |
+|-----|--------------|
+| `search` | Search |
+| `searchPdf` | Search... |
+| `firstPage` | First Page |
+| `lastPage` | Last Page |
+| `lightMode` | Light Mode |
+| `darkMode` | Dark Mode |
+| `rotateCcw` | Rotate Counterclockwise |
+| `rotateCw` | Rotate Clockwise |
+| `documentInfo` | Document Info |
+| `download` | Download |
+| `print` | Print |
+| `fileName` | File Name |
+| `pages` | Pages |
+| `author` | Author |
+| `creator` | Creator |
+| `created` | Created |
+| `loadingDocument` | Loading Document... |
+| `toggleThumbnails` | Toggle Thumbnails |
+| `pageFit` | Page Fit |
+| `enableBookMode` | Enable Book Mode |
+| `disableBookMode` | Disable Book Mode |
+| `singlePageView` | Single Page View |
+| `dualPageView` | Dual Page View |
+| `toggleFullscreen` | Toggle Fullscreen |
+| `fullscreen` | Fullscreen |
+| `exitFullscreen` | Exit Fullscreen |
 
 ### Setting up the PDF.js Worker
 

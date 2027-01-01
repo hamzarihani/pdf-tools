@@ -6,6 +6,8 @@ import './styles.css';
 
 export type PdfViewerDictionary = Record<string, string>;
 
+export type PdfViewerMode = 'light' | 'dark';
+
 const defaultDictionary: PdfViewerDictionary = {
   search: 'Search',
   searchPdf: 'Search...',
@@ -23,7 +25,16 @@ const defaultDictionary: PdfViewerDictionary = {
   author: 'Author',
   creator: 'Creator',
   created: 'Created',
-  loadingDocument: 'Loading Document...'
+  loadingDocument: 'Loading Document...',
+  toggleThumbnails: 'Toggle Thumbnails',
+  pageFit: 'Page Fit',
+  enableBookMode: 'Enable Book Mode',
+  disableBookMode: 'Disable Book Mode',
+  singlePageView: 'Single Page View',
+  dualPageView: 'Dual Page View',
+  toggleFullscreen: 'Toggle Fullscreen',
+  fullscreen: 'Fullscreen',
+  exitFullscreen: 'Exit Fullscreen'
 };
 
 
@@ -184,7 +195,11 @@ const PdfPageRenderer: React.FC<PdfPageRendererProps> = ({
                 
                 const div = document.createElement('div');
                 div.className = 'pdf-search-highlight';
-                div.style.left = `${x + matchOffsetLeft}px`;
+                // In RTL runs the first character sits at the right edge of the item
+                const highlightLeft = item.dir === 'rtl'
+                  ? x + fullWidth - matchOffsetLeft - matchWidth
+                  : x + matchOffsetLeft;
+                div.style.left = `${highlightLeft}px`;
                 div.style.top = `${y - (height * 0.8)}px`; 
                 div.style.width = `${matchWidth}px`;
                 div.style.height = `${height}px`;
@@ -334,7 +349,15 @@ export interface PdfViewerProps {
    * Selected language code. If provided and present in dictionaryMap, its entries will override defaults.
    */
   language?: string;
+  /**
+   * Text direction of the viewer UI. When omitted, the direction is inherited from the host page.
+   */
   isRtl?: boolean;
+  /**
+   * Color mode the viewer starts in. The user can still switch it from the menu;
+   * changing this prop later re-applies it. Defaults to 'dark'.
+   */
+  defaultMode?: PdfViewerMode;
 }
 
 export const PdfViewer: React.FC<PdfViewerProps> = ({
@@ -344,7 +367,8 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   dictionary: customDict,
   dictionaryMap,
   language,
-  isRtl = false
+  isRtl,
+  defaultMode = 'dark'
 }) => {
   const baseDict = { ...defaultDictionary, ...(customDict || {}) } as PdfViewerDictionary;
   let dict: PdfViewerDictionary = baseDict;
@@ -374,7 +398,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   const [viewMode, setViewMode] = useState<'single' | 'dual'>('single');
   const [isBookMode, setIsBookMode] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(defaultMode === 'dark');
   const [wrapperWidth, setWrapperWidth] = useState(800);
   const [isLoading, setIsLoading] = useState(true);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -387,18 +411,31 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
 
   const themeClass = isDark ? 'pdf-theme-dark' : 'pdf-theme-light';
 
+  useEffect(() => {
+    setIsDark(defaultMode === 'dark');
+  }, [defaultMode]);
+
   const [zoomDropdownStyle, setZoomDropdownStyle] = useState<React.CSSProperties>({ visibility: 'hidden' });
   const [moreMenuStyle, setMoreMenuStyle] = useState<React.CSSProperties>({ visibility: 'hidden' });
 
   useLayoutEffect(() => {
     const updatePositions = () => {
+      // The menus are portaled to <body>, so they don't inherit the viewer's direction
+      const direction = containerRef.current && getComputedStyle(containerRef.current).direction === 'rtl' ? 'rtl' : 'ltr';
       if (showZoomDropdown && zoomDropdownRef.current) {
         const rect = zoomDropdownRef.current.getBoundingClientRect();
-        setZoomDropdownStyle({ visibility: 'visible', top: rect.bottom + 4, left: rect.left + rect.width / 2, transform: 'translateX(-50%)' });
+        setZoomDropdownStyle({ visibility: 'visible', direction, top: rect.bottom + 4, left: rect.left + rect.width / 2, transform: 'translateX(-50%)' });
       }
       if (showMoreMenu && moreMenuRef.current) {
         const rect = moreMenuRef.current.getBoundingClientRect();
-        setMoreMenuStyle({ visibility: 'visible', top: rect.bottom + 4, left: rect.right, transform: 'translateX(-100%)' });
+        setMoreMenuStyle({
+          visibility: 'visible',
+          direction,
+          top: rect.bottom + 4,
+          ...(direction === 'rtl'
+            ? { left: rect.left }
+            : { left: rect.right, transform: 'translateX(-100%)' })
+        });
       }
     };
     updatePositions();
@@ -408,7 +445,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
       window.removeEventListener('resize', updatePositions);
       window.removeEventListener('scroll', updatePositions, true);
     };
-  }, [showZoomDropdown, showMoreMenu]);
+  }, [showZoomDropdown, showMoreMenu, isRtl]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -558,15 +595,19 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   }, [pdfDoc, totalPages]);
 
   return (
-    <div ref={containerRef} className={`pdf-viewer ${themeClass}`}>
+    <div
+      ref={containerRef}
+      className={`pdf-viewer ${themeClass}`}
+      dir={isRtl === undefined ? undefined : isRtl ? 'rtl' : 'ltr'}
+    >
       <div className="pdf-header">
         <div className="pdf-header-left">
           <button 
             onClick={() => setShowThumbnails(!showThumbnails)}
             className={`pdf-btn ${showThumbnails ? 'pdf-btn-active' : ''}`}
-            title="Toggle Thumbnails"
+            title={dict.toggleThumbnails}
           >
-            <PanelLeft size={18} />
+            <PanelLeft size={18} className="pdf-icon-directional" />
           </button>
           <div className="pdf-divider"></div>
           <div className="pdf-search-container">
@@ -594,7 +635,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
           
           <div className={`pdf-pagination ${showSearch ? 'pdf-pagination-search-active' : ''}`}>
             <button 
-              onClick={isRtl ? handleNextPage : handlePrevPage} 
+              onClick={handlePrevPage} 
               className="pdf-btn"
               disabled={page <= 1}
             >
@@ -618,7 +659,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
             <span className="pdf-page-total">/ {totalPages}</span>
             
             <button 
-              onClick={isRtl ? handlePrevPage : handleNextPage} 
+              onClick={handleNextPage} 
               className="pdf-btn"
               disabled={page >= totalPages}
             >
@@ -637,7 +678,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
               onClick={() => setShowZoomDropdown(!showZoomDropdown)}
               className="pdf-btn pdf-zoom-btn"
             >
-              {zoom === 'auto' ? 'Page Fit' : `${zoom}%`}
+              {zoom === 'auto' ? dict.pageFit : `${zoom}%`}
               <ChevronDown size={14} className="pdf-zoom-icon" />
             </button>
             {showZoomDropdown && createPortal(
@@ -654,7 +695,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
                   style={{ position: 'relative', top: 0, left: 0, transform: 'none', margin: 0 }}
                 >
                   {[
-                  { value: 'auto', label: 'Page Fit' },
+                  { value: 'auto', label: dict.pageFit },
                   { value: 50, label: '50%' },
                   { value: 75, label: '75%' },
                   { value: 100, label: '100%' },
@@ -686,10 +727,10 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
 
         <div className="pdf-header-right">
           <div className="pdf-desktop-actions">
-            <button onClick={() => setShowDocInfo(true)} className="pdf-btn" title="Document Info"><Info size={18} /></button>
-            <button onClick={handleDownload} className="pdf-btn" title="Download"><Download size={18} /></button>
-            <button onClick={handlePrint} className="pdf-btn" title="Print"><Printer size={18} /></button>
-            <button onClick={handleFullscreen} className="pdf-btn" title="Toggle Fullscreen">
+            <button onClick={() => setShowDocInfo(true)} className="pdf-btn" title={dict.documentInfo}><Info size={18} /></button>
+            <button onClick={handleDownload} className="pdf-btn" title={dict.download}><Download size={18} /></button>
+            <button onClick={handlePrint} className="pdf-btn" title={dict.print}><Printer size={18} /></button>
+            <button onClick={handleFullscreen} className="pdf-btn" title={dict.toggleFullscreen}>
               {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
             </button>
             <div className="pdf-divider"></div>
@@ -726,10 +767,10 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
                   {isDark ? <Sun size={16} /> : <Moon size={16} />} {isDark ? dict.lightMode : dict.darkMode}
                 </button>
                 <button onClick={() => { setIsBookMode(!isBookMode); setShowMoreMenu(false); }} className="pdf-more-menu-item">
-                  <BookOpen size={16} /> {isBookMode ? 'Disable Book Mode' : 'Enable Book Mode'}
+                  <BookOpen size={16} /> {isBookMode ? dict.disableBookMode : dict.enableBookMode}
                 </button>
                 <button onClick={() => { setViewMode(viewMode === 'single' ? 'dual' : 'single'); setShowMoreMenu(false); }} className="pdf-more-menu-item">
-                  {viewMode === 'single' ? <Columns size={16} /> : <FileText size={16} />} {viewMode === 'single' ? 'Dual Page View' : 'Single Page View'}
+                  {viewMode === 'single' ? <Columns size={16} /> : <FileText size={16} />} {viewMode === 'single' ? dict.dualPageView : dict.singlePageView}
                 </button>
                 <button onClick={() => { handleRotateCcw(); setShowMoreMenu(false); }} className="pdf-more-menu-item">
                   <RotateCcw size={16} /> {dict.rotateCcw}
@@ -747,7 +788,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
                   <Printer size={16} /> {dict.print}
                 </button>
                   <button onClick={() => { handleFullscreen(); setShowMoreMenu(false); }} className="pdf-more-menu-item pdf-mobile-only">
-                    {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />} {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                    {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />} {isFullscreen ? dict.exitFullscreen : dict.fullscreen}
                   </button>
                 </div>
               </div>,
